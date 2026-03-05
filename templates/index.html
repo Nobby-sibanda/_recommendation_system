@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Udemy Course Recommender</title>
+<style>
+:root{
+  --bg:#0f1117;--surf:#1a1d27;--surf2:#242736;--bdr:#2e3347;
+  --text:#e8eaf0;--muted:#8891a8;--accent:#6c8eff;--accent-d:#4a6be0;
+  --pop-hot:#4caf50;--pop-high:#8bc34a;--pop-mid:#ff9800;--pop-low:#9e9e9e;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px;line-height:1.6}
+.container{max-width:960px;margin:0 auto}
+header{text-align:center;margin-bottom:32px}
+header h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800}
+header p{color:var(--muted);margin-top:6px}
+nav{margin-top:14px}
+nav a{color:var(--accent);text-decoration:none;font-size:.9rem;margin:0 10px}
+nav a:hover{text-decoration:underline}
+
+.search-card{background:var(--surf);border:1px solid var(--bdr);border-radius:14px;padding:28px;margin-bottom:24px}
+.search-card label{display:block;font-weight:600;margin-bottom:10px;font-size:.95rem}
+.search-row{display:flex;gap:10px}
+.search-row input{flex:1;padding:13px 16px;border:2px solid var(--bdr);border-radius:8px;font-size:1rem;background:var(--surf2);color:var(--text);transition:border-color .2s}
+.search-row input:focus{border-color:var(--accent);outline:none}
+.search-row input::placeholder{color:var(--muted)}
+.btn{padding:12px 22px;background:var(--accent);color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:700;font-size:.92rem;transition:background .15s;white-space:nowrap}
+.btn:hover{background:var(--accent-d)}
+
+/* Subject tags */
+.subjects{margin-top:18px}
+.subjects-label{color:var(--muted);font-size:.83rem;margin-bottom:8px}
+.tag-row{display:flex;flex-wrap:wrap;gap:7px}
+.tag{background:var(--surf2);border:1px solid var(--bdr);padding:5px 13px;border-radius:20px;font-size:.8rem;cursor:pointer;transition:border-color .2s,color .2s;user-select:none}
+.tag:hover{border-color:var(--accent);color:var(--accent)}
+.subject-tag{border-color:#3a4060;font-size:.75rem;padding:4px 10px;opacity:.8}
+
+/* Results */
+.results-header{font-size:1.1rem;font-weight:700;margin-bottom:4px}
+.results-header span{color:var(--accent)}
+.results-sub{color:var(--muted);font-size:.83rem;margin-bottom:16px}
+
+.course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.course-card{background:var(--surf);border:1px solid var(--bdr);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px;transition:border-color .2s,transform .2s}
+.course-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card-title{font-size:.9rem;font-weight:600;line-height:1.45;flex:1}
+.card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.level-badge{background:var(--surf2);border:1px solid var(--bdr);padding:2px 9px;border-radius:12px;font-size:.72rem;color:var(--muted)}
+
+/* Popularity meter */
+.pop-wrap{width:100%}
+.pop-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.pop-label{font-size:.72rem;color:var(--muted)}
+.pop-pct{font-size:.78rem;font-weight:700}
+.pop-bar{height:6px;border-radius:3px;background:var(--surf2);overflow:hidden}
+.pop-fill{height:100%;border-radius:3px;transition:width .4s ease}
+
+/* Colour tiers */
+.tier-hot  .pop-pct{color:var(--pop-hot)}
+.tier-hot  .pop-fill{background:var(--pop-hot)}
+.tier-high .pop-pct{color:var(--pop-high)}
+.tier-high .pop-fill{background:var(--pop-high)}
+.tier-mid  .pop-pct{color:var(--pop-mid)}
+.tier-mid  .pop-fill{background:var(--pop-mid)}
+.tier-low  .pop-pct{color:var(--pop-low)}
+.tier-low  .pop-fill{background:var(--pop-low)}
+
+.card-link{display:inline-block;padding:8px 16px;background:var(--accent);color:#fff;border-radius:6px;text-decoration:none;font-size:.82rem;font-weight:600;transition:background .15s;text-align:center}
+.card-link:hover{background:var(--accent-d)}
+
+/* Legend */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;font-size:.75rem}
+.leg-item{display:flex;align-items:center;gap:5px;color:var(--muted)}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* KPI strip */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:22px}
+.kpi-card{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.kpi-icon{font-size:1.4rem;line-height:1}
+.kpi-value{font-size:1.55rem;font-weight:800;letter-spacing:-.5px;color:var(--accent)}
+.kpi-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi-sub{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Subject pills inside KPI */
+.subj-list{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+.subj-row{display:flex;justify-content:space-between;align-items:center;font-size:.76rem}
+.subj-name{color:var(--text)}
+.subj-count{color:var(--muted)}
+
+/* Error */
+.error-box{background:#2a0a0a;border:1px solid #f44336;border-radius:10px;padding:20px}
+.error-box h3{color:#f44336;margin-bottom:8px}
+.error-box p{color:#ffcdd2;font-size:.9rem}
+
+/* ── Chatbot widget ─────────────────────────────────────────────────────── */
+#chatWidget{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#chatToggle{width:54px;height:54px;border-radius:50%;background:var(--accent);border:none;cursor:pointer;font-size:1.4rem;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(108,142,255,.5);transition:background .2s,transform .2s}
+#chatToggle:hover{background:var(--accent-d);transform:scale(1.08)}
+#chatBubble{display:none;flex-direction:column;width:340px;max-height:480px;background:var(--surf);border:1px solid var(--bdr);border-radius:16px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+#chatBubble.open{display:flex}
+.chat-header{background:var(--surf2);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bdr)}
+.chat-header-left{display:flex;align-items:center;gap:10px}
+.chat-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:1rem}
+.chat-header h3{font-size:.9rem;font-weight:700}
+.chat-header p{font-size:.72rem;color:var(--muted)}
+#chatClose{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:4px;line-height:1}
+#chatClose:hover{color:var(--text)}
+#chatMessages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg-bot,.msg-user{padding:10px 13px;border-radius:12px;font-size:.84rem;line-height:1.55;max-width:90%;white-space:pre-wrap}
+.msg-bot{background:var(--surf2);border:1px solid var(--bdr);align-self:flex-start;border-bottom-left-radius:4px}
+.msg-user{background:var(--accent-d);align-self:flex-end;border-bottom-right-radius:4px}
+.msg-bot strong{color:var(--accent)}
+.msg-bot em{color:var(--muted);font-style:italic}
+.typing{display:flex;gap:5px;align-items:center;padding:10px 13px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.chat-suggestions{padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:6px}
+.sug-chip{background:var(--surf2);border:1px solid var(--bdr);padding:4px 11px;border-radius:14px;font-size:.75rem;cursor:pointer;transition:border-color .15s,color .15s}
+.sug-chip:hover{border-color:var(--accent);color:var(--accent)}
+.chat-input-row{padding:10px 12px;border-top:1px solid var(--bdr);display:flex;gap:8px}
+.chat-input-row input{flex:1;padding:9px 13px;border:2px solid var(--bdr);border-radius:8px;font-size:.85rem;background:var(--surf2);color:var(--text);outline:none;transition:border-color .2s}
+.chat-input-row input:focus{border-color:var(--accent)}
+.chat-input-row input::placeholder{color:var(--muted)}
+.chat-send{padding:9px 14px;background:var(--accent);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:.85rem;font-weight:700;transition:background .15s}
+.chat-send:hover{background:var(--accent-d)}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>&#127891; Udemy Course Recommender</h1>
+    <p>Content-based recommendations across 11 subjects &nbsp;&mdash;&nbsp; with popularity ratings</p>
+    <nav>
+      <a href="/">&#128269; Search</a>
+      <a href="/dashboard">&#128202; Dashboard</a>
+    </nav>
+  </header>
+
+  {% if kpis %}
+  <div class="kpi-strip">
+
+    <div class="kpi-card">
+      <span class="kpi-icon">&#128218;</span>
+      <span class="kpi-value">{{ kpis.total_courses }}</span>
+      <span class="kpi-label">Total Courses</span>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-icon">&#127979;</span>
+      <span class="kpi-value">{{ kpis.total_subjects }}</span>
+      <span class="kpi-label">Subjects</span>
+      <div class="subj-list">
+        {% for name, count in kpis.subjects %}
+        <div class="subj-row">
+          <span class="subj-name">{{ name }}</span>
+          <span class="subj-count">{{ count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-icon">&#128101;</span>
+      <span class="kpi-value">{{ kpis.total_students }}</span>
+      <span class="kpi-label">Total Enrollments</span>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-icon">&#127942;</span>
+      <span class="kpi-value" style="font-size:1rem;padding-top:4px">{{ kpis.top_subject }}</span>
+      <span class="kpi-label">Most Enrolled Subject</span>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-icon">&#11088;</span>
+      <span class="kpi-value" style="font-size:.95rem;padding-top:4px">{{ kpis.top_course }}</span>
+      <span class="kpi-label">Most Popular Course</span>
+      <span class="kpi-sub">{{ kpis.top_course_subs }} students</span>
+    </div>
+
+  </div>
+  {% endif %}
+
+  <div class="search-card">
+    <label for="courseInput">Search by keyword or course title</label>
+    <form method="POST" action="/">
+      <div class="search-row">
+        <input type="text" id="courseInput" name="course"
+               placeholder="e.g. Options Pricing, Machine Learning, Guitar, SQL..."
+               value="{{ coursename if coursename else '' }}"
+               autocomplete="off" required>
+        <button type="submit" class="btn">&#128269; Recommend</button>
+      </div>
+    </form>
+
+    <div class="subjects" style="margin-top:16px">
+      <p class="subjects-label">Quick examples:</p>
+      <div class="tag-row">
+        <span class="tag" onclick="go('Options Pricing')">Options Pricing</span>
+        <span class="tag" onclick="go('Machine Learning')">Machine Learning</span>
+        <span class="tag" onclick="go('Data Science')">Data Science</span>
+        <span class="tag" onclick="go('Python')">Python</span>
+        <span class="tag" onclick="go('SQL')">SQL</span>
+        <span class="tag" onclick="go('Ethical Hacking')">Ethical Hacking</span>
+        <span class="tag" onclick="go('Statistics')">Statistics</span>
+        <span class="tag" onclick="go('Guitar')">Guitar</span>
+        <span class="tag" onclick="go('Photoshop')">Photoshop</span>
+        <span class="tag" onclick="go('Stock Market')">Stock Market</span>
+        <span class="tag" onclick="go('HTML5')">HTML5</span>
+        <span class="tag" onclick="go('Bitcoin')">Bitcoin</span>
+      </div>
+      <p class="subjects-label" style="margin-top:10px">Available subjects:</p>
+      <div class="tag-row">
+        {% for subj in ['Business Finance','Graphic Design','Musical Instruments','Web Development','Quantitative Analysis','Data Science','Machine Learning','Python Programming','Statistics','SQL & Databases','Cybersecurity'] %}
+        <span class="tag subject-tag">{{ subj }}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% if showtitle and courses %}
+  <div class="results-header">Recommendations for: <span>"{{ coursename }}"</span></div>
+  <p class="results-sub">Sorted by content similarity &nbsp;·&nbsp; Popularity = percentile rank by enrolled students</p>
+
+  <div class="legend">
+    <span class="leg-item"><span class="leg-dot" style="background:var(--pop-hot)"></span> ≥75% Very Popular</span>
+    <span class="leg-item"><span class="leg-dot" style="background:var(--pop-high)"></span> 50–74% Popular</span>
+    <span class="leg-item"><span class="leg-dot" style="background:var(--pop-mid)"></span> 25–49% Moderate</span>
+    <span class="leg-item"><span class="leg-dot" style="background:var(--pop-low)"></span> &lt;25% Niche</span>
+  </div>
+
+  <div class="course-grid">
+    {% for c in courses %}
+    {% if c.popularity >= 75 %}{% set tier = 'tier-hot' %}
+    {% elif c.popularity >= 50 %}{% set tier = 'tier-high' %}
+    {% elif c.popularity >= 25 %}{% set tier = 'tier-mid' %}
+    {% else %}{% set tier = 'tier-low' %}
+    {% endif %}
+    <div class="course-card">
+      <p class="card-title">{{ c.title }}</p>
+      <div class="card-meta">
+        {% if c.level %}<span class="level-badge">{{ c.level }}</span>{% endif %}
+      </div>
+      <div class="pop-wrap {{ tier }}">
+        <div class="pop-header">
+          <span class="pop-label">Popularity</span>
+          <span class="pop-pct">{{ c.popularity }}%</span>
+        </div>
+        <div class="pop-bar">
+          <div class="pop-fill" style="width:{{ c.popularity }}%"></div>
+        </div>
+      </div>
+      <a class="card-link" href="{{ c.url }}" target="_blank" rel="noopener">View on Udemy &#8599;</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if showerror %}
+  <div class="error-box">
+    <h3>No courses found</h3>
+    <p>No results matched <strong>"{{ coursename }}"</strong>. Try one of the subject keywords above.</p>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+function go(term){
+  document.getElementById('courseInput').value = term;
+  document.getElementById('courseInput').closest('form').submit();
+}
+</script>
+
+<!-- ── Chatbot widget ───────────────────────────────────────────────────── -->
+<div id="chatWidget">
+  <div id="chatBubble">
+    <div class="chat-header">
+      <div class="chat-header-left">
+        <div class="chat-avatar">🤖</div>
+        <div>
+          <h3>Course Assistant</h3>
+          <p>Ask me about any term or subject</p>
+        </div>
+      </div>
+      <button id="chatClose" onclick="toggleChat()" aria-label="Close chat">✕</button>
+    </div>
+
+    <div id="chatMessages"></div>
+
+    <div class="chat-suggestions" id="chatSuggestions">
+      <span class="sug-chip" onclick="sendSuggestion('What is Quantitative Analysis?')">Quantitative Analysis</span>
+      <span class="sug-chip" onclick="sendSuggestion('Define Black-Scholes')">Black-Scholes</span>
+      <span class="sug-chip" onclick="sendSuggestion('What is Machine Learning?')">Machine Learning</span>
+      <span class="sug-chip" onclick="sendSuggestion('Explain Monte Carlo simulation')">Monte Carlo</span>
+      <span class="sug-chip" onclick="sendSuggestion('What is Value at Risk?')">VaR</span>
+      <span class="sug-chip" onclick="sendSuggestion('What is NLP?')">NLP</span>
+      <span class="sug-chip" onclick="sendSuggestion('Define encryption')">Encryption</span>
+      <span class="sug-chip" onclick="sendSuggestion('What is a p-value?')">P-value</span>
+    </div>
+
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" placeholder="Ask me anything…" autocomplete="off">
+      <button class="chat-send" id="chatSendBtn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <button id="chatToggle" onclick="toggleChat()" aria-label="Open chat assistant">💬</button>
+</div>
+
+<script>
+let chatOpen = false;
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  document.getElementById('chatBubble').classList.toggle('open', chatOpen);
+  document.getElementById('chatToggle').textContent = chatOpen ? '✕' : '💬';
+  if (chatOpen && document.getElementById('chatMessages').children.length === 0) {
+    addBotMsg("👋 Hi! I'm your Course Assistant.\n\nAsk me to define or explain any term — like *What is Black-Scholes?* or *Explain clustering*.\n\nOr tap a suggestion below to get started.");
+    document.getElementById('chatInput').focus();
+  }
+}
+
+function addBotMsg(text) {
+  const box = document.getElementById('chatMessages');
+  const el = document.createElement('div');
+  el.className = 'msg-bot';
+  el.innerHTML = formatMsg(text);
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+}
+
+function addUserMsg(text) {
+  const box = document.getElementById('chatMessages');
+  const el = document.createElement('div');
+  el.className = 'msg-user';
+  el.textContent = text;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+}
+
+function formatMsg(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+function showTyping() {
+  const box = document.getElementById('chatMessages');
+  const el = document.createElement('div');
+  el.className = 'typing'; el.id = 'typingIndicator';
+  el.innerHTML = '<span></span><span></span><span></span>';
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  document.getElementById('chatSuggestions').style.display = 'none';
+  addUserMsg(msg);
+  document.getElementById('chatSendBtn').disabled = true;
+  showTyping();
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: msg})
+    });
+    const data = await res.json();
+    hideTyping();
+    addBotMsg(data.response);
+  } catch {
+    hideTyping();
+    addBotMsg("⚠️ Something went wrong. Please try again.");
+  }
+  document.getElementById('chatSendBtn').disabled = false;
+  input.focus();
+}
+
+function sendSuggestion(text) {
+  document.getElementById('chatInput').value = text;
+  sendMessage();
+}
+
+document.getElementById('chatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendMessage();
+});
+</script>
+</body>
+</html>

@@ -2,31 +2,24 @@ import pandas as pd
 
 
 def getvaluecounts(df):
-
-    return dict(df['subject'].value_counts())
+    return {str(k): int(v) for k, v in df['subject'].value_counts().items()}
 
 
 def getlevelcount(df):
-
-    return dict(list(df.groupby(['level'])['num_subscribers'].count().items())[1:])
+    return {str(k): int(v) for k, v in df.groupby(['level'])['num_subscribers'].count().items()}
 
 
 def getsubjectsperlevel(df):
-
-    ans = list(dict(df.groupby(['subject'])['level'].value_counts()).keys())
-    alllabels = [ans[i][0]+'_'+ans[i][1] for i in range(len(ans))]
-    ansvalues = list(dict(df.groupby(['subject'])[
-                     'level'].value_counts()).values())
-
-    completedict = dict(zip(alllabels, ansvalues))
-
-    return completedict
+    counts = df.groupby(['subject'])['level'].value_counts()
+    return {f"{k[0]}_{k[1]}": int(v) for k, v in counts.items()}
 
 
 def yearwiseprofit(df):
 
-    df['price'] = df['price'].str.replace('TRUE|Free', '0')
-    df['price'] = df['price'].astype('float')
+    df['price'] = pd.to_numeric(
+        df['price'].astype(str).str.replace('TRUE|Free|True', '0', regex=True),
+        errors='coerce'
+    ).fillna(0)
     df['profit'] = df['price'] * df['num_subscribers']
 
     # Converting the time column to year,month,day and many more
@@ -51,12 +44,9 @@ def yearwiseprofit(df):
 
     df['Month_name'] = df['published_date'].dt.month_name()
 
-    profitmap = dict(df.groupby(['Year'])['profit'].sum())
+    profitmap       = {str(k): float(v) for k, v in df.groupby(['Year'])['profit'].sum().items()}
+    subscribersmap  = {str(k): int(v)   for k, v in df.groupby(['Year'])['num_subscribers'].sum().items()}
+    profitmonthwise = {str(k): float(v) for k, v in df.groupby(['Month_name'])['profit'].sum().items()}
+    monthwisesub    = {str(k): int(v)   for k, v in df.groupby(['Month_name'])['num_subscribers'].sum().items()}
 
-    subscribersmap = dict(df.groupby(['Year'])['num_subscribers'].sum())
-
-    profitmonthwise = dict(df.groupby(['Month_name'])['profit'].sum())
-
-    monthwisesub = dict(df.groupby(['Month_name'])['num_subscribers'].sum())
-
-    return profitmap, subscribersmap,profitmonthwise,monthwisesub
+    return profitmap, subscribersmap, profitmonthwise, monthwisesub
